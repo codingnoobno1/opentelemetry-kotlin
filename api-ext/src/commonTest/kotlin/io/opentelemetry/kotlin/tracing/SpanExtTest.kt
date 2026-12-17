@@ -51,6 +51,18 @@ internal class SpanExtTest {
     }
 
     @Test
+    fun testSpanWrapOperationUnsetLeavesStatusUnset() {
+        val span = FakeSpan("span")
+
+        span.wrapOperation {
+            assertTrue(span.isRecording())
+            StatusData.Unset
+        }
+        assertFalse(span.isRecording())
+        assertEquals(StatusData.Unset, span.status)
+    }
+
+    @Test
     fun testSpanWrapOperationFailure() {
         val span = FakeSpan("span")
         val error = StatusData.Error("oops")
