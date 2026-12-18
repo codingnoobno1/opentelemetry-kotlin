@@ -2,7 +2,7 @@ name: ci-build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ '**' ]
   pull_request:
 
 # Gradle caching policy:
