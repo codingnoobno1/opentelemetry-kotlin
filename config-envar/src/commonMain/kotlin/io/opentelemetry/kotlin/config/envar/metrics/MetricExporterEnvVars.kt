@@ -13,6 +13,7 @@ import io.opentelemetry.kotlin.config.envar.reader.EnvVarReadResult.Invalid
 import io.opentelemetry.kotlin.config.envar.reader.EnvVarReadResult.Value
 import io.opentelemetry.kotlin.config.envar.reader.EnvVarReadWarning
 import io.opentelemetry.kotlin.config.envar.reader.ReportingEnvVarReader
+import io.opentelemetry.kotlin.config.envar.supportedExporter
 
 /**
  * Maps `OTEL_METRICS_EXPORTER` onto periodic or pull reader behavior.
@@ -25,7 +26,7 @@ internal class MetricExporterEnvVars(private val reader: ReportingEnvVarReader) 
     fun toBehavior(): List<MetricReaderBehavior>? {
         val maxExportBatchSize = reader.readNonNegativeInt(MAX_BATCH_SIZE, acceptZero = false)
         val exporter = reader.readStringAndTransform(METRICS_EXPORTER) { name ->
-            when (val parsed = Exporter.fromValue(name.lowercase())) {
+            when (val parsed = supportedExporter(name.lowercase())) {
                 null -> Invalid(EnvVarReadWarning(METRICS_EXPORTER, "Unknown value '$name'; ignoring"))
                 else -> Value(parsed)
             }

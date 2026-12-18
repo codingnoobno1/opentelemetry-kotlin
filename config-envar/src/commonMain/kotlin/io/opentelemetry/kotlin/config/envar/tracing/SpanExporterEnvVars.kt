@@ -30,7 +30,7 @@ class SpanExporterEnvVars(
             }
         } ?: SpanExporterBehavior()
 
-    // Known exporters that are not supported yet, such as `none` or `logging`, are left unset.
+    // `none` selects neither exporter, so both are left unset.
     private fun fromExporters(exporters: Set<Exporter>) = SpanExporterBehavior(
         console = ConsoleExporterBehavior().takeIf { Exporter.CONSOLE in exporters },
         http = OtlpHttpSpanExporterEnvVars(reader).takeIf { Exporter.OTLP in exporters }?.toBehavior(),

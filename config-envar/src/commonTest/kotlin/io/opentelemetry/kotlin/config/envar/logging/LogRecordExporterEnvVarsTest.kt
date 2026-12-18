@@ -32,7 +32,7 @@ internal class LogRecordExporterEnvVarsTest {
     }
 
     @Test
-    fun `should leave known non-implemented exporters unset`() {
+    fun `should leave exporters that configure nothing unset`() {
         val exporters =
             listOf(Exporter.LOGGING, Exporter.NONE, Exporter.OTLP_STDOUT)
         exporters.forEach { exporter ->
@@ -81,11 +81,38 @@ internal class LogRecordExporterEnvVarsTest {
     }
 
     @Test
-    fun `should not warn on known non-implemented exporters`() {
-        val configs = mapOf(LogRecordExporterEnvVars.LOGS_EXPORTER to Exporter.LOGGING.value)
+    fun `should warn on unsupported exporters`() {
+        listOf(Exporter.LOGGING, Exporter.OTLP_STDOUT).forEach { exporter ->
+            val configs = mapOf(LogRecordExporterEnvVars.LOGS_EXPORTER to exporter.value)
+            val warnings = mutableListOf<EnvVarReadWarning>()
+            LogRecordExporterEnvVars(reportingEnvVarReader(configs::get, warnings::add)).toBehavior()
+            assertEquals(
+                listOf(EnvVarReadWarning(LogRecordExporterEnvVars.LOGS_EXPORTER, "Unknown value '${exporter.value}'; ignoring")),
+                warnings,
+            )
+        }
+    }
+
+    @Test
+    fun `should not warn on none`() {
+        val configs = mapOf(LogRecordExporterEnvVars.LOGS_EXPORTER to Exporter.NONE.value)
         val warnings = mutableListOf<EnvVarReadWarning>()
         LogRecordExporterEnvVars(reportingEnvVarReader(configs::get, warnings::add)).toBehavior()
         assertEquals(emptyList(), warnings)
+    }
+
+    @Test
+    fun `should use console when listed with an unsupported exporter`() {
+        val configs = mapOf(LogRecordExporterEnvVars.LOGS_EXPORTER to "logging,console")
+        val warnings = mutableListOf<EnvVarReadWarning>()
+        assertEquals(
+            LogRecordExporterBehavior(console = ConsoleExporterBehavior()),
+            LogRecordExporterEnvVars(reportingEnvVarReader(configs::get, warnings::add)).toBehavior(),
+        )
+        assertEquals(
+            listOf(EnvVarReadWarning(LogRecordExporterEnvVars.LOGS_EXPORTER, "Unknown value 'logging'; ignoring")),
+            warnings,
+        )
     }
 
     @Test

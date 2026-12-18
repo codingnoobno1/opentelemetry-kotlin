@@ -40,7 +40,7 @@ class SpanExporterEnvVarsTest {
     }
 
     @Test
-    fun `should leave known non-implemented exporters unset`() {
+    fun `should leave exporters that configure nothing unset`() {
         val exporters = listOf(Exporter.LOGGING, Exporter.NONE, Exporter.OTLP_STDOUT)
         exporters.forEach { exporter ->
             assertEquals(
@@ -88,11 +88,38 @@ class SpanExporterEnvVarsTest {
     }
 
     @Test
-    fun `should not warn on known non-implemented exporters`() {
-        val configs = mapOf(SpanExporterEnvVars.TRACES_EXPORTER to Exporter.OTLP.value)
+    fun `should warn on unsupported exporters`() {
+        listOf(Exporter.LOGGING, Exporter.OTLP_STDOUT).forEach { exporter ->
+            val configs = mapOf(SpanExporterEnvVars.TRACES_EXPORTER to exporter.value)
+            val warnings = mutableListOf<EnvVarReadWarning>()
+            SpanExporterEnvVars(reportingEnvVarReader(configs::get, warnings::add)).toBehavior()
+            assertEquals(
+                listOf(EnvVarReadWarning(SpanExporterEnvVars.TRACES_EXPORTER, "Unknown value '${exporter.value}'; ignoring")),
+                warnings,
+            )
+        }
+    }
+
+    @Test
+    fun `should not warn on none`() {
+        val configs = mapOf(SpanExporterEnvVars.TRACES_EXPORTER to Exporter.NONE.value)
         val warnings = mutableListOf<EnvVarReadWarning>()
         SpanExporterEnvVars(reportingEnvVarReader(configs::get, warnings::add)).toBehavior()
         assertEquals(emptyList(), warnings)
+    }
+
+    @Test
+    fun `should use console when listed with an unsupported exporter`() {
+        val configs = mapOf(SpanExporterEnvVars.TRACES_EXPORTER to "logging,console")
+        val warnings = mutableListOf<EnvVarReadWarning>()
+        assertEquals(
+            SpanExporterBehavior(console = ConsoleExporterBehavior()),
+            SpanExporterEnvVars(reportingEnvVarReader(configs::get, warnings::add)).toBehavior(),
+        )
+        assertEquals(
+            listOf(EnvVarReadWarning(SpanExporterEnvVars.TRACES_EXPORTER, "Unknown value 'logging'; ignoring")),
+            warnings,
+        )
     }
 
     @Test

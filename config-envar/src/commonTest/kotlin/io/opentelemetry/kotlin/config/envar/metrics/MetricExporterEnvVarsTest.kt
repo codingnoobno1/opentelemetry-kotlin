@@ -18,16 +18,16 @@ internal class MetricExporterEnvVarsTest {
         listOf(null, "", " ", Exporter.LOGGING.value, "LoGgInG", Exporter.OTLP_STDOUT.value, "unknown").forEach { name ->
             val warnings = mutableListOf<EnvVarReadWarning>()
             val env = mapOf(METRICS_EXPORTER to name)
-            val expectedWarnings = if (name == "unknown") {
-                listOf(METRICS_EXPORTER)
-            } else {
+            val expectedWarnings = if (name.isNullOrBlank()) {
                 emptyList()
+            } else {
+                listOf(EnvVarReadWarning(METRICS_EXPORTER, "Unknown value '$name'; ignoring"))
             }
 
             val readers = toBehavior(env, warnings)
 
             assertNull(readers)
-            assertEquals(expectedWarnings, warnings.map { it.name })
+            assertEquals(expectedWarnings, warnings)
         }
     }
 
@@ -59,10 +59,12 @@ internal class MetricExporterEnvVarsTest {
     @Test
     fun noneExplicitlyDisablesExportersEvenWithBatchSize() {
         val env = mapOf(METRICS_EXPORTER to "NoNe", MAX_BATCH_SIZE to "10")
+        val warnings = mutableListOf<EnvVarReadWarning>()
 
-        val readers = toBehavior(env)
+        val readers = toBehavior(env, warnings)
 
         assertEquals(emptyList(), readers)
+        assertEquals(emptyList(), warnings)
     }
 
     @Test
