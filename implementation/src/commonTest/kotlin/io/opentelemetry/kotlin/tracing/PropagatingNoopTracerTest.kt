@@ -11,6 +11,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalApi::class)
@@ -60,6 +62,31 @@ internal class PropagatingNoopTracerTest {
             scope.detach()
         }
         assertSameSpanContext(FakeSpanContext.VALID, span.spanContext)
+    }
+
+    @Test
+    fun `non-recording parent span is returned as is`() {
+        val parent = Span.nonRecording(FakeSpanContext.VALID)
+        val ctx = Span.storeInContext(Context.root(), parent)
+        assertSame(parent, tracer.startSpan("span", parentContext = ctx))
+    }
+
+    @Test
+    fun `recording parent span is not returned`() {
+        val parent = FakeSpan("parent", FakeSpanContext.VALID)
+        val ctx = Span.storeInContext(Context.root(), parent)
+        val span = tracer.startSpan("span", parentContext = ctx)
+        assertNotSame(parent, span)
+        assertFalse(span.isRecording())
+        assertSameSpanContext(FakeSpanContext.VALID, span.spanContext)
+    }
+
+    @Test
+    fun `parent with invalid span context gives invalid span`() {
+        val ctx = Span.storeInContext(Context.root(), Span.nonRecording(SpanContext.invalid))
+        val span = tracer.startSpan("span", parentContext = ctx)
+        assertFalse(span.spanContext.isValid)
+        assertFalse(span.isRecording())
     }
 
     @Test

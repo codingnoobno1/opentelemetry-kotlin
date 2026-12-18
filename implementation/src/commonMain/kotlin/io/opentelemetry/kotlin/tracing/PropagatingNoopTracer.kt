@@ -4,6 +4,12 @@ import io.opentelemetry.kotlin.context.Context
 import io.opentelemetry.kotlin.error.SdkErrorHandler
 import io.opentelemetry.kotlin.error.sdkGuardOrDefault
 
+/**
+ * A tracer that never records. It returns a non-recording span that carries the [SpanContext] of the
+ * parent. A parent span that is already non-recording is returned as is.
+ *
+ * https://opentelemetry.io/docs/specs/otel/trace/api/#behavior-of-the-api-in-the-absence-of-an-installed-sdk
+ */
 internal class PropagatingNoopTracer(
     private val sdkErrorHandler: SdkErrorHandler,
 ) : Tracer {
@@ -27,10 +33,13 @@ internal class PropagatingNoopTracer(
             if (ctx == root) {
                 return@sdkGuardOrDefault invalidSpan
             }
-            val parentSpanContext = SpanContext.fromContext(ctx)
+            val parentSpan = Span.fromContext(ctx)
+            val parentSpanContext = parentSpan.spanContext
             when {
-                parentSpanContext.isValid -> Span.nonRecording(parentSpanContext)
-                else -> invalidSpan
+                !parentSpanContext.isValid -> invalidSpan
+                // A parent that is already non-recording is returned as is, without allocating.
+                !parentSpan.isRecording() -> parentSpan
+                else -> Span.nonRecording(parentSpanContext)
             }
         }
 }
