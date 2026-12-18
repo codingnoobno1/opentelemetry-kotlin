@@ -17,7 +17,11 @@ public fun Span.addLink(span: Span, attributes: (AttributesMutator.() -> Unit)? 
 /**
  * Wraps the [action] with a span that automatically ends when the [action] completes. This
  * provides an alternative to manually ending spans. [action] must return the span
- * status - generally this will be [StatusData.Ok] unless the operation fails.
+ * status. Return [StatusData.Unset] when the operation succeeds, which is what the
+ * [OpenTelemetry specification](https://opentelemetry.io/docs/specs/otel/trace/api/#set-status)
+ * recommends for instrumentation libraries. Return [StatusData.Ok] only when application code
+ * wants to explicitly confirm success, because it is a final status that backends treat as
+ * overriding any errors.
  *
  * If an exception is thrown it will be added to the span as an event and the status will be
  * set to [StatusData.Error] with a description of the throwable's message, if any. The span is

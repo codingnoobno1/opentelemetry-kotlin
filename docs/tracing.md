@@ -125,7 +125,9 @@ fun fetchOrder(tracer: Tracer, fetch: () -> Int) {
 ### Exceptions
 
 `wrapOperation()` runs a block, records any exception it throws and ends the span. The block returns
-the span's status:
+the span's status. Return `StatusData.Unset` on success, as the specification recommends for
+instrumentation libraries. Return `StatusData.Ok` only when application code wants to explicitly
+confirm success:
 
 ```kotlin tracing-wrap-operation
 fun chargeCard(tracer: Tracer, charge: () -> Unit) {
@@ -133,7 +135,8 @@ fun chargeCard(tracer: Tracer, charge: () -> Unit) {
     // the span, the status is set to Error and the exception is rethrown.
     tracer.startSpan("charge-card").wrapOperation {
         charge()
-        StatusData.Ok
+        // Leave the status unset on success. Return StatusData.Ok only to explicitly confirm success.
+        StatusData.Unset
     }
 }
 ```
